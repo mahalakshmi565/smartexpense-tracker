@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Expenses  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body>
+<div class="app-wrapper"><div th:replace="~{fragments/sidebar :: sidebar('expenses')}"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div><div class="main-content"><header class="top-header"><button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button><span class="header-title"> Expenses</span><div class="header-actions"><button class="btn btn-primary btn-sm" onclick="openModal('addModal')" id="add-expense-btn">+ Add Expense</button></div></header><div class="page-content"><div class="alert alert-success fade-in" th:if="${success}" th:text="${success}"></div><div class="card fade-in"><div class="card-header"><span class="card-title">All Expenses</span><span style="font-size:12px;color:var(--text-muted);" th:text="|${expenses != null ? expenses.size() : 0} records|">0 records</span></div><div class="table-wrapper"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Tag</th><th>Recurring</th><th>Amount</th><th>Actions</th></tr></thead><tbody><tr th:if="${expenses == null or #lists.isEmpty(expenses)}"><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);"> No expenses yet. Click <strong>+ Add Expense</strong> to get started!
+                </td></tr><tr th:each="expense : ${expenses}"
+                    th:data-id="${expense.id}"
+                    th:data-desc="${expense.description != null ? expense.description : ''}"
+                    th:data-amount="${expense.amount}"
+                    th:data-date="${expense.date}"
+                    th:data-tag="${expense.expenseTag}"
+                    th:data-recurring="${expense.isRecurring}"
+                    th:data-location="${expense.location != null ? expense.location : ''}"
+                    th:data-catid="${expense.category != null ? expense.category.id : 0}"><td style="color:var(--text-muted);white-space:nowrap;" th:text="${expense.date}">-</td><td th:text="${expense.description != null ? expense.description : '-'}">-</td><td><span class="badge badge-info"
+                        th:text="${expense.category != null ? expense.category.icon + ' ' + expense.category.name : ' Uncategorized'}">-</span></td><td><span class="badge"
+                        th:classappend="${expense.expenseTag != null ? (expense.expenseTag.name() == 'NEED' ? 'badge-need' : (expense.expenseTag.name() == 'WANT' ? 'badge-want' : 'badge-luxury')) : 'badge-need'}"
+                        th:text="${expense.expenseTag != null ? expense.expenseTag : 'NEED'}">NEED</span></td><td><span class="badge"
+                        th:classappend="${expense.isRecurring != null and expense.isRecurring.name() == 'YES' ? 'badge-success' : 'badge-danger'}"
+                        th:text="${expense.isRecurring != null ? expense.isRecurring : 'NO'}">NO</span></td><td class="text-danger fw-bold" th:utext="|&#8377;${#numbers.formatDecimal(expense.amount,1,'COMMA',2,'POINT')}|">&#8377;0</td><td><div class="d-flex gap-2">
+                      <button class="btn btn-outline btn-sm edit-expense-btn">Edit</button>
+                      <a th:href="@{/expenses/delete/{id}(id=${expense.id})}"
+                         class="btn btn-danger btn-sm"
+                         onclick="return confirm('Delete this expense?')">Delete</a>
+                    </div></td></tr></tbody></table></div></div></div></div>
+</div><!-- ADD EXPENSE MODAL -->
+<div class="modal-backdrop" id="addModal"><div class="modal"><div class="modal-header"><span class="modal-title"> Add Expense</span><button class="modal-close" onclick="closeModal('addModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form th:action="@{/expenses/add}" method="post" id="add-expense-form"><div class="form-row"><div class="form-group"><label class="form-label">Amount (&#8377;) *</label><input type="number" name="amount" step="0.01" min="0.01" class="form-control" placeholder="0.00" required id="exp-amount"/></div><div class="form-group"><label class="form-label">Date *</label><input type="date" name="date" class="form-control" required id="exp-date"/></div></div><div class="form-group"><label class="form-label">Description</label><input type="text" name="description" class="form-control" placeholder="What did you spend on?" id="exp-desc"/></div><div class="form-row"><div class="form-group"><label class="form-label">Category</label><select name="categoryId" class="form-control" id="exp-category"><option value="">-- Select Category --</option><option th:each="cat : ${categories}" th:value="${cat.id}"
+                      th:text="${cat.icon != null ? cat.icon + ' ' + cat.name : cat.name}">Category</option></select></div><div class="form-group"><label class="form-label">Tag</label><select name="expenseTag" class="form-control" id="exp-tag"><option value="NEED"> Need</option><option value="WANT"> Want</option><option value="LUXURY"> Luxury</option></select></div></div><div class="form-row"><div class="form-group"><label class="form-label">Recurring</label><select name="isRecurring" class="form-control" id="exp-recurring"><option value="NO">No</option><option value="YES">Yes</option></select></div><div class="form-group"><label class="form-label">Location (optional)</label><input type="text" name="location" class="form-control" placeholder="e.g. Swiggy, Amazon" id="exp-location"/></div></div><div class="modal-footer" style="padding:0;border:0;margin-top:16px;"><button type="button" class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button><button type="submit" class="btn btn-primary" id="save-expense-btn"> Save Expense</button></div></form></div></div>
+</div><!-- EDIT EXPENSE MODAL -->
+<div class="modal-backdrop" id="editModal"><div class="modal"><div class="modal-header"><span class="modal-title"> Edit Expense</span><button class="modal-close" onclick="closeModal('editModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form id="edit-expense-form" method="post"><div class="form-row"><div class="form-group"><label class="form-label">Amount (&#8377;) *</label><input type="number" name="amount" step="0.01" class="form-control" required id="edit-amount"/></div><div class="form-group"><label class="form-label">Date *</label><input type="date" name="date" class="form-control" required id="edit-date"/></div></div><div class="form-group"><label class="form-label">Description</label><input type="text" name="description" class="form-control" id="edit-desc"/></div><div class="form-row"><div class="form-group"><label class="form-label">Category</label><select name="categoryId" class="form-control" id="edit-category"><option value="">-- Select Category --</option><option th:each="cat : ${categories}" th:value="${cat.id}"
+                      th:text="${cat.icon != null ? cat.icon + ' ' + cat.name : cat.name}">Category</option></select></div><div class="form-group"><label class="form-label">Tag</label><select name="expenseTag" class="form-control" id="edit-tag"><option value="NEED"> Need</option><option value="WANT"> Want</option><option value="LUXURY"> Luxury</option></select></div></div><div class="form-row"><div class="form-group"><label class="form-label">Recurring</label><select name="isRecurring" class="form-control" id="edit-recurring"><option value="NO">No</option><option value="YES">Yes</option></select></div><div class="form-group"><label class="form-label">Location</label><input type="text" name="location" class="form-control" id="edit-location"/></div></div><div class="modal-footer" style="padding:0;border:0;margin-top:16px;"><button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button><button type="submit" class="btn btn-primary"> Update</button></div></form></div></div>
+</div><script> document.getElementById('exp-date').valueAsDate = new Date();
+
+  function openModal(id) { document.getElementById(id).classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  // Use data attributes to avoid Thymeleaf nested quote issues
+  document.querySelectorAll('.edit-expense-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const row = this.closest('tr');
+      const id = row.dataset.id;
+      const desc = row.dataset.desc || '';
+      const amount = row.dataset.amount;
+      const date = row.dataset.date;
+      const tag = row.dataset.tag;
+      const recurring = row.dataset.recurring;
+      const location = row.dataset.location || '';
+      const categoryId = row.dataset.catid;
+      openEditModal(id, desc, amount, date, tag, recurring, location, categoryId);
+    });
+  });
+
+  function openEditModal(id, desc, amount, date, tag, recurring, location, categoryId) {
+    document.getElementById('edit-expense-form').action = '/expenses/update/' + id;
+    document.getElementById('edit-desc').value = desc;
+    document.getElementById('edit-amount').value = amount;
+    document.getElementById('edit-date').value = date;
+    document.getElementById('edit-tag').value = tag;
+    document.getElementById('edit-recurring').value = recurring;
+    document.getElementById('edit-location').value = location;
+    if (categoryId && categoryId !== '0') {
+      document.getElementById('edit-category').value = categoryId;
+    }
+    openModal('editModal');
+  }
+  // Close modal on backdrop click
+  document.querySelectorAll('.modal-backdrop').forEach(el => {
+    el.addEventListener('click', function(e) { if (e.target === el) el.classList.remove('show'); });
+  });
+</script>
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Subscription | Smart Expense Tracker</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+  <link rel="stylesheet" th:href="@{/css/fa/all.min.css}">
+  <style>
+    /*  Plan grid  */
+    .plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:32px}
+    @media(max-width:640px){.plan-grid{grid-template-columns:1fr}}
+
+    .plan-card{border:2px solid var(--border);border-radius:14px;padding:28px;transition:all .2s}
+    .plan-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+    .plan-card.premium{
+      border-color:#FFD700;
+      background:linear-gradient(135deg,rgba(255,215,0,.06),rgba(255,165,0,.03));
+    }
+
+    .plan-badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:10px;letter-spacing:.5px}
+    .plan-badge.free-badge{background:rgba(108,99,255,.15);color:#6c63ff}
+    .plan-badge.premium-badge{background:#FFD700;color:#000}
+
+    .plan-name{font-size:22px;font-weight:800;margin-bottom:4px}
+    .plan-price{font-size:36px;font-weight:900;color:var(--primary);margin:12px 0 4px}
+    .plan-price.gold{color:#FFD700}
+    .plan-price sub{font-size:14px;font-weight:400;color:var(--text-muted)}
+
+    .plan-desc{font-size:12px;color:var(--text-muted);margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:14px}
+
+    .plan-feature{display:flex;align-items:flex-start;gap:9px;margin-bottom:9px;font-size:13px;line-height:1.4}
+    .feat-check{color:#00D2A0;font-size:13px;flex-shrink:0;margin-top:1px}
+    .feat-cross{color:#FF5757;font-size:13px;flex-shrink:0;margin-top:1px}
+
+    /*  Current plan banner  */
+    .current-plan-banner{
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+      background:linear-gradient(135deg,rgba(255,215,0,.12),rgba(255,165,0,.08));
+      border:1px solid #FFD700;border-radius:14px;padding:20px 24px;margin-bottom:24px;
+    }
+
+    /*  Mock payment form  */
+    .mock-payment{
+      background:var(--bg-card);border:1px solid var(--border);
+      border-radius:14px;padding:32px;max-width:500px;margin:0 auto;
+    }
+    .mock-notice{
+      background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);
+      border-radius:8px;padding:10px 14px;margin-bottom:20px;font-size:12px;
+      color:var(--text-muted);line-height:1.5;
+    }
+    .card-input-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+    /*  Success overlay  */
+    #payment-success-overlay{
+      display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
+      z-index:9999;align-items:center;justify-content:center;
+    }
+    #payment-success-overlay.show{display:flex}
+    .success-modal{
+      background:var(--bg-card);border:2px solid #00D2A0;border-radius:20px;
+      padding:48px 40px;text-align:center;max-width:400px;width:90%;
+      animation:popIn .3s ease-out;
+    }
+    @keyframes popIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+    .success-icon{font-size:56px;color:#00D2A0;margin-bottom:16px}
+    .success-title{font-size:20px;font-weight:800;margin-bottom:8px}
+    .success-msg{font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:24px}
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <div th:replace="~{fragments/sidebar :: sidebar('subscription')}"></div>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- Main content -->
+  <div class="main-content">
+    <header class="top-header">
+      <button class="menu-toggle" id="menu-toggle-btn" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+      </button>
+      <span class="header-title">Subscription Plans</span>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Flash messages -->
+      <div class="alert alert-success fade-in" th:if="${success}" th:text="${success}"></div>
+      <div class="alert alert-danger  fade-in" th:if="${error}"   th:text="${error}"></div>
+      <div class="alert alert-info    fade-in" th:if="${info}"    th:text="${info}"></div>
+
+      <!--  Current Plan Banner (Premium users only)  -->
+      <div class="current-plan-banner fade-in"
+           th:if="${user.subscriptionType != null and user.subscriptionType.name() == 'PREMIUM'}">
+        <div>
+          <div style="font-size:18px;font-weight:800;">
+            <i class="fas fa-crown" style="color:#FFD700;margin-right:6px;"></i>
+            You are on the Premium Plan!
+          </div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+            All advanced features are unlocked. Thank you for supporting SmartExpense!
+          </div>
+        </div>
+        <form th:action="@{/subscription/downgrade}" method="post"
+              onsubmit="return confirm('Downgrade to Free plan? You will lose premium features.')">
+          <button type="submit" class="btn btn-outline btn-sm" id="downgrade-btn">
+            <i class="fas fa-arrow-down" style="margin-right:4px;"></i>Downgrade to Free
+          </button>
+        </form>
+      </div>
+
+      <!--  Plan Comparison  -->
+      <h2 class="fade-in" style="font-size:16px;font-weight:700;margin-bottom:16px;">
+        <i class="fas fa-layer-group" style="margin-right:6px;color:var(--primary);"></i>Plan Comparison
+      </h2>
+
+      <div class="plan-grid fade-in">
+
+        <!-- FREE Plan -->
+        <div class="plan-card">
+          <div class="plan-badge free-badge">FREE PLAN</div>
+          <div class="plan-name">Free</div>
+          <div class="plan-price">&#8377;0 <sub>/ month</sub></div>
+          <div class="plan-desc">Perfect for getting started with smart expense tracking</div>
+
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            Expense tracking
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            Income management
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            Up to 3 budgets
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            Basic AI insights
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            Savings tracking
+          </div>
+          <div class="plan-feature">
+            <span class="feat-cross"><i class="fas fa-times"></i></span>
+            <span style="color:var(--text-muted);">Advanced AI reports</span>
+          </div>
+          <div class="plan-feature">
+            <span class="feat-cross"><i class="fas fa-times"></i></span>
+            <span style="color:var(--text-muted);">Unlimited budgets</span>
+          </div>
+          <div class="plan-feature">
+            <span class="feat-cross"><i class="fas fa-times"></i></span>
+            <span style="color:var(--text-muted);">Detailed expense analytics</span>
+          </div>
+          <div class="plan-feature">
+            <span class="feat-cross"><i class="fas fa-times"></i></span>
+            <span style="color:var(--text-muted);">Priority support</span>
+          </div>
+
+          <div style="margin-top:16px;">
+            <span class="badge badge-info"
+                  th:if="${user.subscriptionType == null or user.subscriptionType.name() == 'FREE'}">
+              <i class="fas fa-circle-dot" style="margin-right:4px;"></i>Current Plan
+            </span>
+          </div>
+        </div>
+
+        <!-- PREMIUM Plan -->
+        <div class="plan-card premium">
+          <div class="plan-badge premium-badge">
+            <i class="fas fa-crown" style="margin-right:4px;"></i>PREMIUM
+          </div>
+          <div class="plan-name" style="color:#FFD700;">Premium</div>
+          <div class="plan-price gold">&#8377;299 <sub>/ month</sub></div>
+          <div class="plan-desc">Unlock your full financial potential with advanced AI tools</div>
+
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            <strong>Everything in Free</strong>
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            <strong>Unlimited budgets</strong>
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            <strong>Advanced AI insights &amp; predictions</strong>
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            <strong>Detailed expense analytics</strong>
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            Export reports (CSV)
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            Priority support
+          </div>
+          <div class="plan-feature">
+            <span class="feat-check"><i class="fas fa-check"></i></span>
+            No feature restrictions
+          </div>
+
+          <div style="margin-top:16px;">
+            <span class="badge" style="background:#FFD700;color:#000;"
+                  th:if="${user.subscriptionType != null and user.subscriptionType.name() == 'PREMIUM'}">
+              <i class="fas fa-circle-dot" style="margin-right:4px;"></i>Current Plan
+            </span>
+          </div>
+        </div>
+
+      </div><!-- /plan-grid -->
+
+      <!--  Mock Payment Form (FREE users only)  -->
+      <div th:if="${user.subscriptionType == null or user.subscriptionType.name() == 'FREE'}"
+           class="fade-in">
+
+        <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;text-align:center;">
+          <i class="fas fa-credit-card" style="margin-right:6px;color:#FFD700;"></i>
+          Upgrade to Premium &mdash; Mock Payment
+        </h2>
+
+        <div class="mock-payment">
+          <div class="mock-notice">
+            <i class="fas fa-shield-halved" style="margin-right:6px;color:#FFD700;"></i>
+            This is a <strong>simulated payment</strong>. No real transaction will be made.
+            Enter any values to test the upgrade flow.
+          </div>
+
+          <form th:action="@{/subscription/upgrade}" method="post"
+                id="upgrade-form" onsubmit="handlePayment(event)">
+
+            <div class="form-group">
+              <label class="form-label">Cardholder Name *</label>
+              <input type="text" name="cardName" class="form-control"
+                     placeholder="e.g. Masireddy Aparna" required id="card-name"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Card Number *</label>
+              <input type="text" name="cardNumber" class="form-control"
+                     placeholder="1234 5678 9012 3456" maxlength="19" required
+                     id="card-number" oninput="formatCardNumber(this)"/>
+            </div>
+
+            <div class="card-input-row">
+              <div class="form-group">
+                <label class="form-label">Expiry (MM/YY)</label>
+                <input type="text" class="form-control" placeholder="MM/YY"
+                       maxlength="5" id="card-expiry"
+                       oninput="formatExpiry(this)"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">CVV</label>
+                <input type="password" class="form-control" placeholder="***"
+                       maxlength="4" id="card-cvv"/>
+              </div>
+            </div>
+
+            <!-- Price summary -->
+            <div style="background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.25);
+                        border-radius:10px;padding:16px;margin:16px 0;text-align:center;">
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">
+                Total billed today
+              </div>
+              <div style="font-size:28px;font-weight:900;color:#FFD700;">
+                &#8377;299
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+                per month &bull; Cancel anytime
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary"
+                    style="width:100%;font-size:16px;padding:14px;margin-top:4px;"
+                    id="pay-now-btn">
+              <i class="fas fa-lock" style="margin-right:6px;"></i>
+              Upgrade Now &ndash; &#8377;299/month
+            </button>
+
+            <div style="text-align:center;margin-top:10px;font-size:11px;color:var(--text-muted);">
+              <i class="fas fa-shield-halved" style="margin-right:4px;"></i>
+              Secure simulated payment &bull; No real charge
+            </div>
+
+          </form>
+        </div>
+      </div><!-- /payment section -->
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-wrapper -->
+
+<!--  Payment Success Overlay  -->
+<div id="payment-success-overlay">
+  <div class="success-modal">
+    <div class="success-icon"><i class="fas fa-circle-check"></i></div>
+    <div class="success-title">Payment Successful!</div>
+    <div class="success-msg">
+      Congratulations! You are now a <strong>Premium</strong> user.<br/>
+      All advanced features are now unlocked.
+    </div>
+    <div style="font-size:13px;color:var(--text-muted);">Redirecting to dashboard...</div>
+  </div>
+</div>
+
+<script>
+  // Format card number as XXXX XXXX XXXX XXXX
+  function formatCardNumber(input) {
+    let v = input.value.replace(/\D/g, '').substring(0, 16);
+    input.value = v.replace(/(.{4})/g, '$1 ').trim();
+  }
+
+  // Format expiry as MM/YY
+  function formatExpiry(input) {
+    let v = input.value.replace(/\D/g, '').substring(0, 4);
+    if (v.length >= 3) v = v.substring(0, 2) + '/' + v.substring(2);
+    input.value = v;
+  }
+
+  // Handle form submit: show success overlay, then submit for real
+  function handlePayment(e) {
+    e.preventDefault();
+    var form = document.getElementById('upgrade-form');
+    var btn  = document.getElementById('pay-now-btn');
+
+    // Animate button
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Processing...';
+
+    // Show success overlay after 1.2s
+    setTimeout(function() {
+      document.getElementById('payment-success-overlay').classList.add('show');
+
+      // Submit form for real after overlay shows (2s)
+      setTimeout(function() {
+        form.submit();
+      }, 2000);
+    }, 1200);
+  }
+</script>
+
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

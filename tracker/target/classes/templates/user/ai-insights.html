@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Insights | Smart Expense Tracker</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+  <link rel="stylesheet" th:href="@{/css/fa/all.min.css}">
+  <style>
+    .ai-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+    .ai-stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px 16px;text-align:center}
+    .ai-stat-value{font-size:24px;font-weight:700;color:var(--primary);margin-bottom:4px}
+    .ai-stat-label{font-size:12px;color:var(--text-muted)}
+    .tag-legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+    .insight-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;gap:14px;align-items:flex-start;margin-bottom:12px;transition:border-color .2s,transform .2s}
+    .insight-card:hover{border-color:var(--primary);transform:translateX(4px)}
+    .insight-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+    .insight-icon.pattern{background:rgba(108,99,255,.15);color:#6c63ff}
+    .insight-icon.anomaly{background:rgba(255,75,75,.15);color:#ff4b4b}
+    .insight-icon.prediction{background:rgba(56,189,248,.15);color:#38bdf8}
+    .insight-icon.recommendation{background:rgba(0,200,150,.15);color:#00c896}
+    .insight-icon.warning{background:rgba(251,191,36,.15);color:#fbbf24}
+    .insight-message{font-size:13px;color:var(--text-primary);line-height:1.6;margin-bottom:8px}
+    .insight-meta{display:flex;align-items:center;gap:8px}
+    .confidence-bar{flex:1;height:4px;background:var(--border);border-radius:2px}
+    .confidence-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--primary),var(--secondary))}
+    .confidence-label{font-size:11px;color:var(--text-muted);white-space:nowrap}
+    .empty-state{text-align:center;padding:56px 24px}
+    .empty-state .empty-icon{font-size:56px;color:var(--text-muted);margin-bottom:16px}
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <div th:replace="~{fragments/sidebar :: sidebar('ai')}"></div>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <div class="main-content">
+    <header class="top-header">
+      <button class="menu-toggle" id="menu-toggle-btn" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+      </button>
+      <span class="header-title">AI Insights</span>
+      <div class="header-actions">
+        <form th:action="@{/ai-insights/generate}" method="post" style="display:inline;">
+          <button type="submit" class="btn btn-primary btn-sm" id="generate-insights-btn">
+            <i class="fas fa-rotate"></i> Regenerate
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- AI Banner -->
+      <div class="fade-in" style="background:linear-gradient(135deg,#0d0026,#1a0050);border:1px solid rgba(108,99,255,.3);border-radius:12px;padding:20px 24px;margin-bottom:24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div style="font-size:48px;color:#6c63ff;"><i class="fas fa-robot"></i></div>
+        <div>
+          <h2 style="font-size:16px;font-weight:700;margin-bottom:4px;">AI-Powered Financial Intelligence</h2>
+          <p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">
+            Analyses your spending patterns, detects anomalies, and predicts future behaviour.
+            Click <strong>Regenerate</strong> to refresh.
+          </p>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="ai-stat-grid fade-in">
+        <div class="ai-stat-card">
+          <div class="ai-stat-value income"
+               th:utext="${'&#8377;' + #numbers.formatDecimal(totalIncome != null ? totalIncome : 0, 1, 'COMMA', 0, 'POINT')}">&#8377;0</div>
+          <div class="ai-stat-label" th:text="${(currentMonth != null ? currentMonth : 'Monthly') + ' Income'}">Income</div>
+        </div>
+        <div class="ai-stat-card">
+          <div class="ai-stat-value expense"
+               th:utext="${'&#8377;' + #numbers.formatDecimal(totalExpense != null ? totalExpense : 0, 1, 'COMMA', 0, 'POINT')}">&#8377;0</div>
+          <div class="ai-stat-label" th:text="${(currentMonth != null ? currentMonth : 'Monthly') + ' Expenses'}">Expenses</div>
+        </div>
+        <div class="ai-stat-card">
+          <div class="ai-stat-value balance"
+               th:utext="${'&#8377;' + #numbers.formatDecimal(netBalance != null ? netBalance : 0, 1, 'COMMA', 0, 'POINT')}">&#8377;0</div>
+          <div class="ai-stat-label">Net Balance</div>
+        </div>
+        <div class="ai-stat-card">
+          <div class="ai-stat-value savings"
+               th:text="${#numbers.formatDecimal(savingsRate != null ? savingsRate : 0, 1, 'COMMA', 1, 'POINT') + '%'}">0%</div>
+          <div class="ai-stat-label">Savings Rate</div>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="tag-legend fade-in">
+        <span class="badge badge-info"><i class="fas fa-chart-bar" style="margin-right:4px;"></i>Pattern</span>
+        <span class="badge badge-danger"><i class="fas fa-triangle-exclamation" style="margin-right:4px;"></i>Anomaly</span>
+        <span class="badge badge-info"><i class="fas fa-eye" style="margin-right:4px;"></i>Prediction</span>
+        <span class="badge badge-success"><i class="fas fa-lightbulb" style="margin-right:4px;"></i>Recommendation</span>
+        <span class="badge badge-warning"><i class="fas fa-bell" style="margin-right:4px;"></i>Budget Warning</span>
+      </div>
+
+      <!-- Empty state -->
+      <div th:if="${insights == null or #lists.isEmpty(insights)}" class="card fade-in">
+        <div class="card-body empty-state">
+          <div class="empty-icon"><i class="fas fa-robot"></i></div>
+          <h2 style="font-size:18px;font-weight:700;margin-bottom:8px;">No AI Insights Yet</h2>
+          <p style="color:var(--text-muted);margin-bottom:20px;">
+            Add income or expenses, then click <strong>Regenerate</strong> to get personalised analysis.
+          </p>
+          <form th:action="@{/ai-insights/generate}" method="post">
+            <button type="submit" class="btn btn-primary" id="generate-now-btn">
+              <i class="fas fa-rotate"></i> Generate Now
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Insight cards -->
+      <div th:each="insight,iStat : ${insights}"
+           class="insight-card fade-in"
+           th:id="${'insight-card-' + iStat.index}">
+
+        <!--/* Compute type string once */-->
+        <div th:with="itype=${insight.insightType != null ? insight.insightType.name() : 'SPENDING_PATTERN'}">
+
+          <!-- Icon box -->
+          <div class="insight-icon"
+               th:classappend="${itype == 'ANOMALY' ? ' anomaly' : (itype == 'PREDICTION' ? ' prediction' : (itype == 'RECOMMENDATION' ? ' recommendation' : (itype == 'BUDGET_WARNING' ? ' warning' : ' pattern')))}">
+            <i class="fas fa-chart-bar"             th:if="${dtype == 'SPENDING_PATTERN'}"></i>
+                  <i class="fas fa-triangle-exclamation"  th:if="${dtype == 'ANOMALY'}"></i>
+                  <i class="fas fa-eye"                   th:if="${dtype == 'PREDICTION'}"></i>
+                  <i class="fas fa-lightbulb"             th:if="${dtype == 'RECOMMENDATION'}"></i>
+                  <i class="fas fa-bell"                  th:if="${dtype == 'BUDGET_WARNING'}"></i>
+                  <i class="fas fa-chart-bar"             th:if="${dtype != 'SPENDING_PATTERN' and dtype != 'ANOMALY' and dtype != 'PREDICTION' and dtype != 'RECOMMENDATION' and dtype != 'BUDGET_WARNING'}"></i>
+                  <span th:if="${dtype == 'PREDICTION'}">&#128302;</span>
+                  <span th:if="${dtype == 'RECOMMENDATION'}">&#128161;</span>
+                  <span th:if="${dtype == 'BUDGET_WARNING'}">&#128276;</span>
+                  <span th:if="${dtype != 'SPENDING_PATTERN' and dtype != 'ANOMALY' and dtype != 'PREDICTION' and dtype != 'RECOMMENDATION' and dtype != 'BUDGET_WARNING'}">&#128202;</span>
+          </div>
+
+          <!-- Content -->
+          <div style="flex:1;min-width:0;padding-left:4px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <span class="badge"
+                    th:classappend="${itype == 'ANOMALY' ? ' badge-danger' : (itype == 'PREDICTION' ? ' badge-info' : (itype == 'RECOMMENDATION' ? ' badge-success' : ' badge-warning'))}"
+                    th:text="${insight.insightType != null ? insight.insightType : 'INSIGHT'}">TYPE</span>
+              <span style="font-size:11px;color:var(--text-muted);" th:text="${insight.createdAt}">-</span>
+            </div>
+            <div class="insight-message" th:text="${insight.message}">Insight message</div>
+            <div class="insight-meta">
+              <div class="confidence-bar">
+                <div class="confidence-fill"
+                     th:style="${'width:' + (insight.confidenceScore != null ? insight.confidenceScore : 0) + '%'}"></div>
+              </div>
+              <span class="confidence-label"
+                    th:text="${(insight.confidenceScore != null ? insight.confidenceScore : 0) + '% confidence'}">0%</span>
+            </div>
+          </div>
+
+        </div><!--/* end th:with */-->
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

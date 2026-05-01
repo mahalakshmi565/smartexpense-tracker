@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Admin Dashboard  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body>
+<div class="app-wrapper"><div th:replace="~{fragments/sidebar :: adminSidebar('dashboard')}"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div><div class="main-content"><header class="top-header"><button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button><span class="header-title"> Admin Dashboard</span></header><div class="page-content"><!-- Flash messages --><div class="alert alert-success fade-in" th:if="${success}" th:text="${success}"></div><div class="alert alert-danger fade-in" th:if="${error}" th:text="${error}"></div><!-- Stats --><div class="stats-grid fade-in"><div class="stat-card" style="border-top:3px solid var(--primary);"><div class="stat-icon users-icon" style="background:var(--primary-light);"></div><div class="stat-label">Total Users</div><div class="stat-value" style="color:var(--primary);" th:text="${totalUsers}">0</div></div><div class="stat-card" style="border-top:3px solid var(--secondary);"><div class="stat-icon admin-icon" style="background:var(--secondary-light);"></div><div class="stat-label">Admin Accounts</div><div class="stat-value" style="color:var(--secondary);" th:text="${adminCount}">0</div></div><div class="stat-card" style="border-top:3px solid var(--warning);"><div class="stat-icon" style="background:rgba(255,183,0,0.1);"></div><div class="stat-label">Regular Users</div><div class="stat-value" style="color:var(--warning);" th:text="${totalUsers}">0</div></div></div><!-- Users table --><div class="card fade-in"><div class="card-header"><span class="card-title"> Registered Users</span><span style="font-size:12px;color:var(--text-muted);" th:text="|${users.size()} total accounts|">0 accounts</span></div><div class="table-wrapper"><table><thead><tr><th>#</th><th>Username</th><th>Email</th><th>Role</th><th>Goal</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody><tr th:if="${users == null or #lists.isEmpty(users)}"><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">No users found</td></tr><tr th:each="u,stat : ${users}"><td style="color:var(--text-muted);" th:text="${stat.count}">1</td><td><div class="d-flex align-center gap-2"><div class="user-avatar" style="width:28px;height:28px;font-size:11px;"
+                         th:text="${#strings.substring(u.username,0,1).toUpperCase()}">U</div><span class="fw-semibold" th:text="${u.username}">Username</span></div></td><td style="color:var(--text-muted);" th:text="${u.email}">email</td><td><span class="badge"
+                        th:classappend="${u.role.name() == 'ADMIN' ? ' badge-danger' : ' badge-success'}"
+                        th:text="${u.role}">USER</span></td><td><span class="badge badge-info" th:text="${u.financialGoal != null ? u.financialGoal : '-'}">-</span></td><td><span class="badge"
+                        th:classappend="${u.isActive ? ' badge-success' : ' badge-danger'}"
+                        th:text="${u.isActive ? 'Active' : 'Inactive'}">Active</span></td><td style="color:var(--text-muted);white-space:nowrap;"
+                    th:text="${u.createdAt != null ? u.createdAt.toLocalDate() : 'N/A'}">-</td><td style="display:flex;gap:6px;flex-wrap:wrap;"><a th:href="@{/admin/user/{id}(id=${u.id})}" class="btn btn-primary btn-sm" th:id="|view-dash-user-${u.id}|"> View</a><						<form th:if="${u.role.name() != 'ADMIN'}"
+						      th:action="@{/admin/user/{id}/{action}(id=${u.id}, action=${u.isActive} ? 'block' : 'unblock')}"
+						      method="post">
+
+						    <button type="submit"
+						            class="btn btn-sm"
+						            th:classappend="${u.isActive} ? ' btn-danger' : ' btn-success'"
+						            th:text="${u.isActive} ? 'Block' : 'Unblock'">
+						    </button>
+
+						</form></td></tr></tbody></table></div></div></div></div>
+</div>
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

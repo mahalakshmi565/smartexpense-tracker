@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Access Requests</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+	<div class="app-wrapper">
+
+	    <!-- Sidebar -->
+	    <div th:replace="~{fragments/sidebar :: adminSidebar('requests')}"></div>
+
+	    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+	    <div class="main-content">
+
+	        <header class="top-header">
+	            <button class="menu-toggle" onclick="toggleSidebar()">
+	                <i class="fas fa-bars"></i>
+	            </button>
+	            <span class="header-title">Access Requests</span>
+	        </header>
+
+	        <div class="page-content">
+
+	            <div class="card fade-in">
+
+	                <div class="card-header">
+	                    <span class="card-title">User Requests</span>
+	                    <span style="font-size:12px;color:var(--text-muted);"
+	                          th:text="|${requests.size()} requests|">0</span>
+	                </div>
+
+	                <div class="table-wrapper">
+	                    <table>
+	                        <thead>
+	                        <tr>
+	                            <th>#</th>
+	                            <th>User</th>
+	                            <th>Message</th>
+	                            <th>Status</th>
+								<th>Actions</th>
+	                        </tr>
+	                        </thead>
+
+	                        <tbody>
+
+	                        <tr th:if="${requests == null or #lists.isEmpty(requests)}">
+	                            <td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted);">
+	                                No requests found
+	                            </td>
+	                        </tr>
+
+	                        <tr th:each="req, stat : ${requests}">
+	                            <td th:text="${stat.count}">1</td>
+
+	                            <td class="fw-semibold"
+	                                th:text="${req.user.username}">user</td>
+
+	                            <td th:text="${req.message}">message</td>
+
+								<!-- ✅ STATUS -->
+								<td th:switch="${req.status.name()}">
+								    <span th:case="'PENDING'" class="badge badge-warning">PENDING</span>
+								    <span th:case="'APPROVED'" class="badge badge-success">APPROVED</span>
+								    <span th:case="'REJECTED'" class="badge badge-danger">REJECTED</span>
+								    <span th:case="*">UNKNOWN</span>
+								</td>
+
+								<!-- ✅ ACTIONS (FIXED HERE ONLY) -->
+								<td th:switch="${req.status.name()}">
+
+								    <!-- PENDING -->
+								    <div th:case="'PENDING'">
+								        <form th:action="@{/admin/requests/{id}/approve(id=${req.id})}"
+								              method="post"
+								              style="display:inline;">
+								            <button class="btn btn-success btn-sm">Approve</button>
+								        </form>
+
+								        <form th:action="@{/admin/requests/{id}/reject(id=${req.id})}"
+								              method="post"
+								              style="display:inline;">
+								            <button class="btn btn-danger btn-sm">Reject</button>
+								        </form>
+								    </div>
+
+								    <!-- APPROVED -->
+								    <span th:case="'APPROVED'" class="badge badge-success">Approved</span>
+
+								    <!-- REJECTED -->
+								    <span th:case="'REJECTED'" class="badge badge-danger">Rejected</span>
+
+								</td>
+
+	                        </tr>
+
+	                        </tbody>
+	                    </table>
+	                </div>
+
+	            </div>
+
+	        </div>
+	    </div>
+	</div>
+
+	<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+
+</body>
+</html>

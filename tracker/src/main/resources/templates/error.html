@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Error  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body class="auth-body">
+<div class="auth-card fade-in" style="max-width:480px;text-align:center;"><div style="font-size:64px;margin-bottom:12px;" th:text="${status == 403 ? '' : status == 404 ? '' : ''}"></div><h1 style="font-size:56px;font-weight:900;color:var(--primary);margin-bottom:8px;" th:text="${status}">Error</h1><h2 style="font-size:20px;font-weight:700;margin-bottom:8px;"
+      th:text="${status == 403 ? 'Access Denied' : status == 404 ? 'Page Not Found' : 'Something Went Wrong'}">Error</h2><p style="color:var(--text-secondary);margin-bottom:8px;"
+     th:text="${message != null ? message : 'An unexpected error occurred. Please try again.'}">Error message</p><p style="color:var(--text-muted);font-size:12px;margin-bottom:24px;" th:if="${path != null}" th:text="|Path: ${path}|">Path</p><!-- Debug: show error detail (remove before production) --><pre th:if="${error != null}" style="text-align:left;font-size:10px;color:#ff6b6b;background:#1a1a2e;padding:12px;border-radius:8px;overflow:auto;max-height:250px;margin-bottom:16px;" th:text="${error}"></pre><div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;"><a href="javascript:history.back()" class="btn btn-outline"> Go Back</a><a th:href="@{/dashboard}" class="btn btn-primary"> Dashboard</a></div>
+</div>
+</body>
+</html>
