@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Dashboard  Smart Expense Tracker</title><meta name="description" content="AI-powered financial dashboard showing income, expenses, budget and savings"/><link rel="stylesheet" th:href="@{/css/style.css}"/><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body>
+<div class="app-wrapper"><!-- SIDEBAR (fragment) --><div th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div><!-- MAIN --><div class="main-content"><header class="top-header"><button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button><span class="header-title">Dashboard</span><div class="header-actions"><a th:href="@{/notifications}" class="header-btn" id="header-notif" title="Notifications"><i class="fas fa-bell"></i>
+          <span class="notif-badge" th:if="${unreadCount != null and unreadCount > 0}" th:text="${unreadCount}"></span></a><a th:href="@{/ai-insights}" class="header-btn" id="header-ai" title="AI Insights"><i class="fas fa-brain"></i></a></div></header><div class="page-content"><!-- Flash --><div class="alert alert-success fade-in" th:if="${success}" th:text="${success}"></div><!-- Welcome Banner --><div class="fade-in" style="background:linear-gradient(135deg,#200052,#0d1e5e);border:1px solid rgba(108,99,255,0.3);border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;"><div><h1 style="font-size:20px;font-weight:800;margin-bottom:4px;"> Welcome back, <span style="color:var(--primary);" th:text="${currentUser != null ? (currentUser.fullName != null ? currentUser.fullName : currentUser.username) : 'User'}">User</span>! 
+          </h1><p style="color:var(--text-secondary);font-size:13px;" th:text="|${currentMonth} ${currentYear} Financial Summary|">Summary</p></div><div style="text-align:right;"><div style="font-size:12px;color:var(--text-muted);">Your Goal</div><div style="font-weight:700;color:var(--primary);" th:text="${currentUser?.financialGoal}">SAVE_MORE</div></div></div><!-- STAT CARDS --><div class="stats-grid"><div class="stat-card income fade-in"><div class="stat-icon income-icon"></div><div class="stat-label">Monthly Income</div><div class="stat-value income" th:utext="|&#8377;${#numbers.formatDecimal(totalIncome != null ? totalIncome : 0, 1, 'COMMA', 0, 'POINT')}|">0</div></div><div class="stat-card expense fade-in fade-in-delay-1"><div class="stat-icon expense-icon"></div><div class="stat-label">Monthly Expense</div><div class="stat-value expense" th:utext="|&#8377;${#numbers.formatDecimal(totalExpense != null ? totalExpense : 0, 1, 'COMMA', 0, 'POINT')}|">0</div></div><div class="stat-card balance fade-in fade-in-delay-2"><div class="stat-icon balance-icon"></div><div class="stat-label">Net Balance</div><div class="stat-value balance" th:utext="|&#8377;${#numbers.formatDecimal(netBalance != null ? netBalance : 0, 1, 'COMMA', 0, 'POINT')}|">0</div></div><div class="stat-card savings fade-in fade-in-delay-3"><div class="stat-icon savings-icon"></div><div class="stat-label">Total Savings</div><div class="stat-value savings" th:utext="|&#8377;${#numbers.formatDecimal(totalSavings != null ? totalSavings : 0, 1, 'COMMA', 0, 'POINT')}|">0</div></div></div><!-- CHARTS --><div class="charts-grid"><div class="card fade-in"><div class="card-header"><span class="card-title"> Spending by Category</span></div><div class="card-body"><div class="chart-container"><canvas id="categoryChart"></canvas></div></div></div><div class="card fade-in fade-in-delay-1"><div class="card-header"><span class="card-title"> Monthly Trend</span></div><div class="card-body"><div class="chart-container"><canvas id="trendChart"></canvas></div></div></div></div><!-- BUDGET + AI INSIGHTS --><div class="grid-2"><!-- Budget --><div class="card fade-in"><div class="card-header"><span class="card-title"> Budget Status</span><a th:href="@{/budget}" class="btn btn-outline btn-sm">View All</a></div><div class="card-body"><div th:if="${budgets == null or #lists.isEmpty(budgets)}" class="empty-state"><div class="empty-icon"></div><div class="empty-title">No Budgets Set</div><div class="empty-desc">Set a monthly budget to track your limits</div></div><div th:each="budget : ${budgets}" style="margin-bottom:16px;"><div class="progress-label"><span th:text="${budget.category != null ? budget.category.name : 'Overall'}">Category</span><span th:text="|${#numbers.formatDecimal(budget.usedAmount != null ? budget.usedAmount : 0, 1, 'COMMA', 0, 'POINT')} / ${#numbers.formatDecimal(budget.totalBudget != null ? budget.totalBudget : 0, 1, 'COMMA', 0, 'POINT')}|">0/0</span></div><div class="progress-bar-bg"><div class="progress-bar"
+                     th:with="pct=${(budget.totalBudget != null and budget.totalBudget > 0) ? ((budget.usedAmount != null ? budget.usedAmount : 0) / budget.totalBudget * 100) : 0}"
+                     th:classappend="${pct >= 90 ? 'danger' : (pct >= 70 ? 'warning' : 'safe')}"
+                     th:style="|width:${pct > 100 ? 100 : pct}%|"></div></div><div style="font-size:11px;color:var(--text-muted);margin-top:3px;"
+                   th:with="pct=${(budget.totalBudget != null and budget.totalBudget > 0) ? ((budget.usedAmount != null ? budget.usedAmount : 0) / budget.totalBudget * 100) : 0}"
+                   th:text="|${#numbers.formatDecimal(pct, 1, 'COMMA', 1, 'POINT')}% used|">0%</div></div></div></div><!-- AI Insights --><div class="card fade-in fade-in-delay-1"><div class="card-header"><span class="card-title"> AI Insights</span><a th:href="@{/ai-insights}" class="btn btn-outline btn-sm">View All</a></div><div class="card-body"><div th:if="${recentInsights == null or #lists.isEmpty(recentInsights)}" class="empty-state"><div class="empty-icon"></div><div class="empty-title">Generating Insights</div><div class="empty-desc">Add expenses to see personalized analysis</div></div><div th:each="insight : ${recentInsights}" class="insight-card"><div th:with="dtype=${insight.insightType != null ? insight.insightType.name() : 'SPENDING_PATTERN'}"
+                   class="insight-icon"
+                   th:classappend="${dtype == 'ANOMALY' ? ' anomaly' : (dtype == 'PREDICTION' ? ' prediction' : (dtype == 'RECOMMENDATION' ? ' recommendation' : (dtype == 'BUDGET_WARNING' ? ' warning' : ' pattern')))}">
+                  <i class="fas fa-chart-bar"             th:if="${dtype == 'SPENDING_PATTERN'}"></i>
+                  <i class="fas fa-triangle-exclamation"  th:if="${dtype == 'ANOMALY'}"></i>
+                  <i class="fas fa-eye"                   th:if="${dtype == 'PREDICTION'}"></i>
+                  <i class="fas fa-lightbulb"             th:if="${dtype == 'RECOMMENDATION'}"></i>
+                  <i class="fas fa-bell"                  th:if="${dtype == 'BUDGET_WARNING'}"></i>
+                  <i class="fas fa-chart-bar"             th:if="${dtype != 'SPENDING_PATTERN' and dtype != 'ANOMALY' and dtype != 'PREDICTION' and dtype != 'RECOMMENDATION' and dtype != 'BUDGET_WARNING'}"></i>
+                  <span th:if="${dtype == 'PREDICTION'}">&#128302;</span>
+                  <span th:if="${dtype == 'RECOMMENDATION'}">&#128161;</span>
+                  <span th:if="${dtype == 'BUDGET_WARNING'}">&#128276;</span>
+                  <span th:if="${dtype != 'SPENDING_PATTERN' and dtype != 'ANOMALY' and dtype != 'PREDICTION' and dtype != 'RECOMMENDATION' and dtype != 'BUDGET_WARNING'}">&#128202;</span>
+                </div><div><div class="insight-message" th:text="${insight.message}">Insight</div><div class="insight-meta"><div class="confidence-bar"><div class="confidence-fill" th:style="|width:${insight.confidenceScore}%|"></div></div><span class="confidence-label" th:text="|${insight.confidenceScore}% confidence|">0%</span></div></div></div></div></div></div><!-- RECENT EXPENSES --><div class="card fade-in"><div class="card-header"><span class="card-title"> Recent Expenses</span><a th:href="@{/expenses}" class="btn btn-outline btn-sm">View All</a></div><div class="table-wrapper"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Tag</th><th>Amount</th></tr></thead><tbody><tr th:if="${recentExpenses == null or #lists.isEmpty(recentExpenses)}"><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No expenses recorded yet. <a th:href="@{/expenses}" style="color:var(--primary);">Add your first expense </a></td></tr><tr th:each="expense : ${recentExpenses}"><td style="color:var(--text-muted);white-space:nowrap;" th:text="${expense.date}">-</td><td th:text="${expense.description != null ? expense.description : '-'}">-</td><td><span class="badge badge-info"
+                        th:text="${expense.category != null ? expense.category.icon + ' ' + expense.category.name : ' Uncategorized'}">-</span></td><td><span class="badge"
+                        th:classappend="${expense.expenseTag != null ? (expense.expenseTag.name() == 'NEED' ? 'badge-need' : (expense.expenseTag.name() == 'WANT' ? 'badge-want' : 'badge-luxury')) : 'badge-need'}"
+                        th:text="${expense.expenseTag != null ? expense.expenseTag : 'NEED'}">NEED</span></td><td class="text-danger fw-bold" th:utext="|&#8377;${#numbers.formatDecimal(expense.amount,1,'COMMA',2,'POINT')}|">0</td></tr></tbody></table></div></div></div><!-- /page-content --></div><!-- /main-content -->
+</div><!-- /app-wrapper --><script th:inline="javascript"> // Category Doughnut Chart
+  const catLabels = [];
+  const catData = [];
+  const catColors = ['#6C63FF','#00D2A0','#FF5757','#FFB74D','#4FC3F7','#F48FB1','#A5D6A7','#CE93D8','#80CBC4','#FFCC02'];
+
+  /*[# th:each="item,stat : ${categoryData}"]*/
+  catLabels.push([[${item[0]}]]);
+  catData.push([[${item[1]}]]);
+  /*[/]*/
+
+  if (catLabels.length > 0) {
+    new Chart(document.getElementById('categoryChart'), {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{ data: catData, backgroundColor: catColors.slice(0, catLabels.length), borderWidth: 0, hoverOffset: 10 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#8B8FA8', font: { size: 11 }, padding: 12, boxWidth: 12 } }
+        },
+        cutout: '65%'
+      }
+    });
+  } else {
+    document.getElementById('categoryChart').parentElement.innerHTML =
+      '<div class="empty-state"><div class="empty-icon"></div><div class="empty-title">No Data</div><div class="empty-desc">Add expenses to see chart</div></div>';
+  }
+
+  // Monthly Trend Line Chart
+  fetch('/expenses/api/monthly-trend')
+    .then(r => r.json())
+    .then(data => {
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+          labels: data.map(d => months[d[0]-1]),
+          datasets: [{
+            label: 'Expenses (&#8377;)',
+            data: data.map(d => d[1]),
+            borderColor: '#FF5757',
+            backgroundColor: 'rgba(255,87,87,0.08)',
+            fill: true, tension: 0.4,
+            pointRadius: 5, pointBackgroundColor: '#FF5757',
+            pointHoverRadius: 7
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: '#8B8FA8' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#8B8FA8', callback: v => ''+v.toLocaleString('en-IN') }, grid: { color: 'rgba(255,255,255,0.04)' } }
+          },
+          plugins: { legend: { labels: { color: '#8B8FA8' } } }
+        }
+      });
+    })
+    .catch(() => {
+      document.getElementById('trendChart').parentElement.innerHTML =
+        '<div class="empty-state"><div class="empty-icon"></div><div class="empty-title">No Trend Data</div><div class="empty-desc">Add expenses to see monthly trend</div></div>';
+    });
+</script>
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html> 

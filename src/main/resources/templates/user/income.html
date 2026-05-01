@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Income  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body>
+<div class="app-wrapper"><div th:replace="~{fragments/sidebar :: sidebar('income')}"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div><div class="main-content"><header class="top-header"><button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button><span class="header-title"> Income</span><div class="header-actions"><button class="btn btn-success btn-sm" onclick="openModal('addModal')" id="add-income-btn">+ Add Income</button></div></header><div class="page-content"><div class="alert alert-success fade-in" th:if="${success}" th:text="${success}"></div><div class="alert alert-danger  fade-in" th:if="${error}"   th:text="${error}"></div><div class="card fade-in"><div class="card-header"><span class="card-title">All Income Records</span><span style="font-size:12px;color:var(--text-muted);" th:text="|${incomes != null ? incomes.size() : 0} records|">0 records</span></div><div class="table-wrapper"><table><thead><tr><th>Date</th><th>Source</th><th>Type</th><th>Recurring</th><th>Description</th><th>Amount</th><th>Actions</th></tr></thead><tbody><tr th:if="${incomes == null or #lists.isEmpty(incomes)}"><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);"> No income records yet. Click <strong>+ Add Income</strong> to begin!
+                </td></tr><tr th:each="income : ${incomes}"
+                  th:data-id="${income.id}"
+                  th:data-source="${income.source != null ? income.source : ''}"
+                  th:data-amount="${income.amount}"
+                  th:data-date="${income.date}"
+                  th:data-type="${income.incomeType}"
+                  th:data-recurring="${income.recurring}"
+                  th:data-desc="${income.description != null ? income.description : ''}"><td style="color:var(--text-muted);white-space:nowrap;" th:text="${income.date}">-</td><td class="fw-semibold" th:text="${income.source != null ? income.source : '-'}">-</td><td><span class="badge badge-info" th:text="${income.incomeType}">-</span></td><td><span class="badge"
+                        th:classappend="${income.recurring != null and income.recurring.name() == 'YES' ? 'badge-success' : 'badge-danger'}"
+                        th:text="${income.recurring != null ? income.recurring : 'NO'}">-</span></td><td style="color:var(--text-muted);" th:text="${income.description != null ? income.description : '-'}">-</td><td class="text-success fw-bold" th:utext="|&#8377;${#numbers.formatDecimal(income.amount,1,'COMMA',2,'POINT')}|">&#8377;0</td><td><div class="d-flex gap-2"><button class="btn btn-outline btn-sm edit-income-btn">Edit</button><a th:href="@{/income/delete/{id}(id=${income.id})}" class="btn btn-danger btn-sm" onclick="return confirm('Delete this income record?')">Delete</a></div></td></tr></tbody></table></div></div></div></div>
+</div><!-- ADD INCOME MODAL -->
+<div class="modal-backdrop" id="addModal"><div class="modal"><div class="modal-header"><span class="modal-title"> Add Income</span><button class="modal-close" onclick="closeModal('addModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form th:action="@{/income/add}" method="post" id="add-income-form"><div class="form-row"><div class="form-group"><label class="form-label">Amount (&#8377;) *</label><input type="number" name="amount" step="0.01" min="0.01" class="form-control" placeholder="0.00" required id="inc-amount"/></div><div class="form-group"><label class="form-label">Date *</label><input type="date" name="date" class="form-control" required id="inc-date"/></div></div><!-- Source Dropdown (Feature 1) --><div class="form-group"><label class="form-label">Source *</label><select name="sourceSelect" class="form-control" id="inc-source-select" onchange="toggleCustomSource('add')" required><option value="">-- Select Source --</option><option value="Salary"> Salary</option><option value="Freelance"> Freelance</option><option value="Business"> Business</option><option value="Investment"> Investment</option><option value="Other"> Other</option></select></div><div class="form-group" id="add-custom-source-group" style="display:none;"><label class="form-label">Custom Source *</label><input type="text" name="customSource" class="form-control" placeholder="Enter custom source" id="inc-custom-source"/></div><div class="form-row"><div class="form-group"><label class="form-label">Income Type</label><select name="incomeType" class="form-control" id="inc-type"><option value="FIXED"> Fixed</option><option value="VARIABLE"> Variable</option><option value="PASSIVE"> Passive</option></select></div><div class="form-group"><label class="form-label">Recurring</label><select name="recurring" class="form-control" id="inc-recurring"><option value="NO">No</option><option value="YES">Yes (Monthly)</option></select></div></div><div class="form-group"><label class="form-label">Description / Notes</label><input type="text" name="description" class="form-control" placeholder="Additional notes" id="inc-desc"/></div><div class="modal-footer" style="padding:0;border:0;margin-top:16px;"><button type="button" class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button><button type="submit" class="btn btn-success" id="save-income-btn"> Save Income</button></div></form></div></div>
+</div><!-- EDIT INCOME MODAL -->
+<div class="modal-backdrop" id="editModal"><div class="modal"><div class="modal-header"><span class="modal-title"> Edit Income</span><button class="modal-close" onclick="closeModal('editModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form id="edit-income-form" method="post"><div class="form-row"><div class="form-group"><label class="form-label">Amount (&#8377;) *</label><input type="number" name="amount" step="0.01" class="form-control" required id="edit-amount"/></div><div class="form-group"><label class="form-label">Date *</label><input type="date" name="date" class="form-control" required id="edit-date"/></div></div><!-- Source Dropdown (Edit  Feature 1) --><div class="form-group"><label class="form-label">Source</label><select name="sourceSelect" class="form-control" id="edit-source-select" onchange="toggleCustomSource('edit')"><option value="Salary"> Salary</option><option value="Freelance"> Freelance</option><option value="Business"> Business</option><option value="Investment"> Investment</option><option value="Other"> Other</option></select></div><div class="form-group" id="edit-custom-source-group" style="display:none;"><label class="form-label">Custom Source</label><input type="text" name="customSource" class="form-control" placeholder="Enter custom source" id="edit-custom-source"/></div><div class="form-row"><div class="form-group"><label class="form-label">Income Type</label><select name="incomeType" class="form-control" id="edit-type"><option value="FIXED">FIXED</option><option value="VARIABLE">VARIABLE</option><option value="PASSIVE">PASSIVE</option></select></div><div class="form-group"><label class="form-label">Recurring</label><select name="recurring" class="form-control" id="edit-recurring"><option value="NO">NO</option><option value="YES">YES</option></select></div></div><div class="form-group"><label class="form-label">Description</label><input type="text" name="description" class="form-control" id="edit-desc"/></div><div class="modal-footer" style="padding:0;border:0;margin-top:16px;"><button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button><button type="submit" class="btn btn-success"> Update</button></div></form></div></div>
+</div><script> // Predefined source options (for matching existing data)
+  const PREDEFINED_SOURCES = ['Salary', 'Freelance', 'Business', 'Investment'];
+
+  document.getElementById('inc-date').valueAsDate = new Date();
+
+  function openModal(id) { document.getElementById(id).classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  // Toggle custom source input based on dropdown selection
+  function toggleCustomSource(mode) {
+    const selectId = mode === 'add' ? 'inc-source-select' : 'edit-source-select';
+    const groupId  = mode === 'add' ? 'add-custom-source-group' : 'edit-custom-source-group';
+    const inputId  = mode === 'add' ? 'inc-custom-source'   : 'edit-custom-source';
+    const isOther  = document.getElementById(selectId).value === 'Other';
+    document.getElementById(groupId).style.display = isOther ? 'block' : 'none';
+    document.getElementById(inputId).required = isOther;
+  }
+
+  // Populate edit modal from table row data-attributes
+  document.querySelectorAll('.edit-income-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const row = this.closest('tr');
+      openEditModal(
+        row.dataset.id,
+        row.dataset.source || '',
+        row.dataset.amount,
+        row.dataset.date,
+        row.dataset.type,
+        row.dataset.recurring,
+        row.dataset.desc || ''
+      );
+    });
+  });
+
+  function openEditModal(id, source, amount, date, type, recurring, desc) {
+    document.getElementById('edit-income-form').action = '/income/update/' + id;
+    document.getElementById('edit-amount').value   = amount;
+    document.getElementById('edit-date').value     = date;
+    document.getElementById('edit-type').value     = type;
+    document.getElementById('edit-recurring').value = recurring;
+    document.getElementById('edit-desc').value     = desc;
+
+    // Resolve source: if it's a predefined value, select it; otherwise choose "Other"
+    const selectEl = document.getElementById('edit-source-select');
+    const customEl = document.getElementById('edit-custom-source');
+    const grpEl    = document.getElementById('edit-custom-source-group');
+
+    if (PREDEFINED_SOURCES.includes(source)) {
+      selectEl.value = source;
+      grpEl.style.display = 'none';
+      customEl.value = '';
+    } else {
+      selectEl.value = 'Other';
+      grpEl.style.display = 'block';
+      customEl.value = source;
+    }
+
+    openModal('editModal');
+  }
+
+  document.querySelectorAll('.modal-backdrop').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); });
+  });
+</script>
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

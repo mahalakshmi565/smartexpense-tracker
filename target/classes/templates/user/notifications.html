@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Notifications  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body>
+<div class="app-wrapper"><div th:replace="~{fragments/sidebar :: sidebar('notifications')}"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div><div class="main-content"><header class="top-header"><button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button><span class="header-title"> Notifications</span><div class="header-actions" th:if="${notifications != null and not #lists.isEmpty(notifications)}"><a th:href="@{/notifications/mark-all-read}" class="btn btn-outline btn-sm"> Mark All Read</a></div></header><div class="page-content"><div class="card fade-in"><!-- Empty state --><div th:if="${notifications == null or #lists.isEmpty(notifications)}" style="text-align:center;padding:56px 24px;"><div style="font-size:56px;margin-bottom:12px;"></div><h2 style="font-size:18px;font-weight:700;margin-bottom:8px;">All Caught Up!</h2><p style="color:var(--text-muted);">No notifications yet. Notifications appear when budgets are exceeded, AI insights are ready, or rewards are earned.</p></div><!-- Notification items --><div th:each="notif : ${notifications}"
+             class="notif-item"
+             th:classappend="${!notif.isRead ? ' unread' : ''}"><div class="notif-dot"
+               th:classappend="${notif.type.name() == 'BUDGET_ALERT' ? ' budget' : notif.type.name() == 'AI_SUGGESTION' ? ' ai' : notif.type.name() == 'REWARD' ? ' reward' : notif.type.name() == 'MOTIVATION' ? ' motivation' : ' system'}"></div><div class="notif-content"><div class="notif-text" th:text="${notif.message}">Message</div><div class="notif-time" th:text="${notif.createdAt}">Time</div></div><div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0;"><span class="badge badge-info" style="white-space:nowrap;" th:text="${notif.type}">TYPE</span><span class="badge badge-danger" th:unless="${notif.isRead}" style="font-size:9px;">NEW</span></div></div></div></div></div>
+</div>
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

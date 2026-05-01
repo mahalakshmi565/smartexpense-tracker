@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>My Profile  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/><style> .profile-avatar-large {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; font-weight: 800; color: #fff;
+      flex-shrink: 0; overflow: hidden; border: 3px solid var(--border);
+    }
+    .profile-avatar-large img {
+      width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+    }
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .tab-bar button { cursor: pointer; transition: all .2s; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .premium-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(135deg,#FFD700,#FFA500);
+      color: #000; border-radius: 20px; padding: 4px 14px;
+      font-size: 12px; font-weight: 700;
+    }
+    .free-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(108,99,255,0.15); color: var(--primary);
+      border-radius: 20px; padding: 4px 14px;
+      font-size: 12px; font-weight: 700; border: 1px solid var(--primary);
+    }
+    .toggle-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .toggle-row input[type=checkbox] {
+      width: 44px; height: 24px; accent-color: var(--primary);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .toggle-row label { cursor: pointer; font-size: 14px; }
+    .pic-preview { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+    .pic-preview img {
+      width: 56px; height: 56px; border-radius: 50%;
+      object-fit: cover; border: 2px solid var(--border);
+    }
+    .info-note {
+      background: rgba(108,99,255,0.07);
+      border: 1px solid rgba(108,99,255,0.2);
+      border-radius: var(--radius); padding: 10px 14px;
+      font-size: 12px; color: var(--text-muted); margin-top: 8px;
+    }
+    .alert { margin-bottom: 12px; }
+  </style>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body>
+<div class="app-wrapper"><div th:replace="~{fragments/sidebar :: sidebar('profile')}"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div><div class="main-content"><header class="top-header"><button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button><span class="header-title"> My Profile</span></header><div class="page-content"><!--  Flash Messages  --><div class="alert alert-success fade-in" th:if="${success}"        th:text="${success}"></div><div class="alert alert-danger  fade-in" th:if="${error}"          th:text="${error}"></div><div class="alert alert-success fade-in" th:if="${pwdSuccess}"     th:text="${pwdSuccess}"></div><div class="alert alert-danger  fade-in" th:if="${pwdError}"       th:text="${pwdError}"></div><div class="alert alert-success fade-in" th:if="${privacySuccess}" th:text="${privacySuccess}"></div><!--  Profile Banner  --><div class="card fade-in" style="margin-bottom:24px;" th:if="${user != null}"><div class="card-body" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;padding:24px;"><!-- Avatar: shows uploaded picture or initial letter fallback --><div class="profile-avatar-large"><img th:if="${user.profilePicture != null and !#strings.isEmpty(user.profilePicture)}"
+                 th:src="${user.profilePicture}"
+                 alt="Profile picture"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><span th:text="${user.username != null ? #strings.substring(user.username,0,1).toUpperCase() : 'U'}"
+                  th:style="${user.profilePicture != null and !#strings.isEmpty(user.profilePicture) ? 'display:none' : ''}">U</span></div><!-- User Info --><div style="flex:1;min-width:0;"><h2 style="font-size:20px;font-weight:800;margin-bottom:4px;word-break:break-word;"
+                th:text="${(user.fullName != null and !#strings.isEmpty(user.fullName)) ? user.fullName : user.username}">Name</h2><div style="color:var(--text-muted);font-size:13px;margin-bottom:8px;word-break:break-all;"
+                 th:text="${user.email != null ? user.email : ''}">email</div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"><span class="premium-badge"
+                    th:if="${user.subscriptionType != null and user.subscriptionType.name() == 'PREMIUM'}"> Premium</span><span class="free-badge"
+                    th:unless="${user.subscriptionType != null and user.subscriptionType.name() == 'PREMIUM'}"> Free Plan</span><span class="badge badge-info"
+                    th:if="${user.occupation != null and !#strings.isEmpty(user.occupation)}"
+                    th:text="${user.occupation}">Occupation</span><span class="badge badge-info"
+                    th:if="${user.age != null}"
+                    th:text="|Age: ${user.age}|">Age</span><span class="badge badge-success" th:text="${user.role}">USER</span></div><div th:if="${user.bio != null and !#strings.isEmpty(user.bio)}"
+                 style="margin-top:8px;font-size:13px;color:var(--text-muted);font-style:italic;"
+                 th:text="${user.bio}">Bio</div></div><!-- Upgrade CTA --><div><a th:href="@{/subscription}" class="btn btn-primary btn-sm"
+               th:unless="${user.subscriptionType != null and user.subscriptionType.name() == 'PREMIUM'}"> Upgrade to Premium
+            </a><span class="premium-badge"
+                  th:if="${user.subscriptionType != null and user.subscriptionType.name() == 'PREMIUM'}"> Premium Member
+            </span></div></div></div><!--  Tab Navigation  --><div class="tab-bar fade-in"><button class="btn btn-sm" id="tab-btn-profile"  onclick="showTab('profile')" > Profile Info</button><button class="btn btn-sm" id="tab-btn-password" onclick="showTab('password')"> Change Password</button><button class="btn btn-sm" id="tab-btn-privacy"  onclick="showTab('privacy')" > Privacy</button></div><!--  TAB: Profile Info  --><div id="tab-pane-profile" class="tab-pane card fade-in"><div class="card-header"><span class="card-title"> Edit Profile</span></div><div class="card-body" style="padding:24px;"><form th:action="@{/profile/update}" method="post" enctype="multipart/form-data" id="profile-form"><div class="form-row"><div class="form-group"><label class="form-label" for="prof-fullname">Full Name</label><input type="text" name="fullName" class="form-control" id="prof-fullname"
+                       th:value="${user != null and user.fullName != null ? user.fullName : ''}"
+                       placeholder="Your full name"/></div><div class="form-group"><label class="form-label" for="prof-email">Email *</label><input type="email" name="email" class="form-control" id="prof-email"
+                       th:value="${user != null and user.email != null ? user.email : ''}"
+                       placeholder="your@email.com" required/></div></div><div class="form-row"><div class="form-group"><label class="form-label" for="prof-age">Age</label><input type="number" name="age" class="form-control" id="prof-age"
+                       th:value="${user != null and user.age != null ? user.age : ''}"
+                       placeholder="e.g. 25" min="1" max="120"/></div><div class="form-group"><label class="form-label" for="prof-occupation">Occupation</label><input type="text" name="occupation" class="form-control" id="prof-occupation"
+                       th:value="${user != null and user.occupation != null ? user.occupation : ''}"
+                       placeholder="e.g. Software Engineer" maxlength="100"/></div></div><div class="form-group"><label class="form-label" for="prof-bio">Bio / About Me</label><!-- Use th:value on a hidden input to avoid null-literal in textarea --><textarea name="bio" class="form-control" rows="3" id="prof-bio"
+                        placeholder="A short bio about yourself..."
+                        style="resize:vertical;"
+                        maxlength="255"
+                        th:text="${user != null and user.bio != null ? user.bio : ''}"></textarea><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Max 255 characters</div></div><div class="form-group"><label class="form-label" for="prof-pic">Profile Picture</label><input type="file" name="profilePictureFile" class="form-control" accept="image/*" id="prof-pic"
+                     onchange="previewPicture(this)"/><div class="info-note"> Max 5 MB. Supported: JPG, PNG, GIF, WebP.</div><!-- Live preview of newly selected file --><div class="pic-preview" id="preview-container" style="display:none;"><img id="preview-img" src="" alt="Preview"/><span style="font-size:12px;color:var(--text-muted);">Preview</span></div><!-- Current picture if set --><div class="pic-preview"
+                   th:if="${user != null and user.profilePicture != null and !#strings.isEmpty(user.profilePicture)}"><img th:src="${user.profilePicture}"
+                     alt="Current profile picture"
+                     onerror="this.src='/images/default-avatar.svg'"/><span style="font-size:12px;color:var(--text-muted);">Current picture</span></div></div><div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="submit" class="btn btn-primary" id="save-profile-btn"> Save Changes</button></div></form></div></div><!--  TAB: Change Password  --><div id="tab-pane-password" class="tab-pane card fade-in"><div class="card-header"><span class="card-title"> Change Password</span></div><div class="card-body" style="padding:24px;"><form th:action="@{/profile/change-password}" method="post" id="pwd-form"
+                onsubmit="return validatePasswordForm()"><div class="form-group"><label class="form-label" for="pwd-old">Current Password *</label><input type="password" name="oldPassword" class="form-control" id="pwd-old"
+                     required placeholder="Enter your current password"/></div><div class="form-group"><label class="form-label" for="pwd-new">New Password *</label><input type="password" name="newPassword" class="form-control" id="pwd-new"
+                     required minlength="6" placeholder="Min 6 characters"
+                     oninput="checkPasswordMatch()"/></div><div class="form-group"><label class="form-label" for="pwd-confirm">Confirm New Password *</label><input type="password" name="confirmPassword" class="form-control" id="pwd-confirm"
+                     required minlength="6" placeholder="Re-enter new password"
+                     oninput="checkPasswordMatch()"/><div id="pwd-match-hint" style="font-size:12px;margin-top:4px;"></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px;"><a th:href="@{/profile/forgot-password}" style="font-size:13px;color:var(--primary);text-decoration:none;"> Forgot your password?
+              </a><button type="submit" class="btn btn-primary" id="change-pwd-btn"> Change Password</button></div></form></div></div><!--  TAB: Privacy Settings  --><div id="tab-pane-privacy" class="tab-pane card fade-in"><div class="card-header"><span class="card-title"> Admin Privacy Settings</span></div><div class="card-body" style="padding:24px;"><p style="color:var(--text-muted);font-size:13px;margin-bottom:20px;"> Control what data admins can see when they view your account. Changes take effect immediately.
+          </p><form th:action="@{/profile/privacy}" method="post" id="privacy-form"><div class="toggle-row"><input type="checkbox" name="allowAdminViewIncome" id="priv-income"
+                     th:checked="${user != null and user.allowAdminViewIncome}"/><label for="priv-income"><strong>Allow admin to view my Income records</strong><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Admin can see your income sources and amounts</div></label></div><div class="toggle-row"><input type="checkbox" name="allowAdminViewExpenses" id="priv-expenses"
+                     th:checked="${user != null and user.allowAdminViewExpenses}"/><label for="priv-expenses"><strong>Allow admin to view my Expense records</strong><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Admin can see your expense history and categories</div></label></div><div style="padding:12px 14px;background:rgba(255,87,87,0.06);border-radius:var(--radius);border:1px solid rgba(255,87,87,0.18);margin-top:4px;"><span style="font-size:12px;color:var(--text-muted);"> When a toggle is <strong>unchecked</strong>, admins will see
+                <em>"Data Hidden by User"</em> instead of your actual records.
+              </span></div><div style="display:flex;justify-content:flex-end;margin-top:16px;"><button type="submit" class="btn btn-primary" id="save-privacy-btn"> Save Privacy Settings</button></div></form></div></div></div><!-- /page-content --></div><!-- /main-content -->
+</div><!-- /app-wrapper --><script> //  Tab management 
+  // Active tab comes from server (flash attribute) or defaults to 'profile'
+  var initialTab = /*[[${activeTab}]]*/ 'profile';
+  if (!initialTab || initialTab === 'null' || initialTab === 'undefined') {
+    initialTab = 'profile';
+  }
+
+  // Flash-driven tab switching (server sets activeTab on redirect)
+  var pwdError    = /*[[${pwdError}]]*/ null;
+  var pwdSuccess  = /*[[${pwdSuccess}]]*/ null;
+  var privSuccess = /*[[${privacySuccess}]]*/ null;
+
+  if (pwdError || pwdSuccess)  initialTab = 'password';
+  if (privSuccess)             initialTab = 'privacy';
+
+  function showTab(name) {
+    ['profile','password','privacy'].forEach(function(t) {
+      document.getElementById('tab-pane-' + t).classList.remove('active');
+      var btn = document.getElementById('tab-btn-' + t);
+      if (btn) btn.className = 'btn btn-sm btn-outline';
+    });
+    var pane = document.getElementById('tab-pane-' + name);
+    if (pane) pane.classList.add('active');
+    var activeBtn = document.getElementById('tab-btn-' + name);
+    if (activeBtn) activeBtn.className = 'btn btn-sm btn-primary';
+  }
+
+  showTab(initialTab);
+
+  //  Profile picture preview 
+  function previewPicture(input) {
+    var container = document.getElementById('preview-container');
+    var img = document.getElementById('preview-img');
+    if (input.files && input.files[0]) {
+      var file = input.files[0];
+      // Client-side size guard (5 MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('File is too large. Maximum allowed size is 5 MB.');
+        input.value = '';
+        container.style.display = 'none';
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        img.src = e.target.result;
+        container.style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      container.style.display = 'none';
+    }
+  }
+
+  //  Password match indicator 
+  function checkPasswordMatch() {
+    var np  = document.getElementById('pwd-new').value;
+    var cp  = document.getElementById('pwd-confirm').value;
+    var hint = document.getElementById('pwd-match-hint');
+    if (!cp) { hint.textContent = ''; return; }
+    if (np === cp) {
+      hint.textContent = ' Passwords match';
+      hint.style.color = 'var(--success, #00D2A0)';
+    } else {
+      hint.textContent = ' Passwords do not match';
+      hint.style.color = 'var(--danger, #FF5757)';
+    }
+  }
+
+  //  Client-side password form validation 
+  function validatePasswordForm() {
+    var np = document.getElementById('pwd-new').value;
+    var cp = document.getElementById('pwd-confirm').value;
+    if (np.length < 6) {
+      alert('New password must be at least 6 characters.');
+      return false;
+    }
+    if (np !== cp) {
+      alert('New passwords do not match.');
+      return false;
+    }
+    return true;
+  }
+</script>
+<div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

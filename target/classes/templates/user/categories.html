@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Categories  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body>
+<div class="app-wrapper"><div th:replace="~{fragments/sidebar :: sidebar('categories')}"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div><div class="main-content"><header class="top-header"><button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button><span class="header-title"> Categories</span><div class="header-actions"><!-- Add Category Button Removed --><!--
+        <button class="btn btn-primary btn-sm" onclick="openModal('addModal')" id="add-category-btn"> + Add Category
+        </button> --></div></header><div class="page-content"><div class="alert alert-success fade-in" th:if="${success}" th:text="${success}"></div><!-- Category list --><div class="card fade-in"><div class="card-header"><span class="card-title">Your Categories</span></div><div class="table-wrapper"><table><thead><tr><th>Icon</th><th>Name</th><th>Type</th><!-- Default Limit Removed --><!-- <th>Default Limit</th> --><th>Actions</th></tr></thead><tbody><tr th:if="${categories == null or #lists.isEmpty(categories)}"><td colspan="4" style="text-align:center;padding:32px;color:var(--text-muted);"> No categories yet.
+                </td></tr><tr th:each="cat : ${categories}"><td style="font-size:24px;" th:text="${cat.icon != null ? cat.icon : ''}"></td><td class="fw-semibold" th:text="${cat.name}">Name</td><td><span class="badge"
+                        th:classappend="${cat.categoryType != null and cat.categoryType.name() == 'ESSENTIAL' ? 'badge-success' : 'badge-warning'}"
+                        th:text="${cat.categoryType != null ? cat.categoryType.name() : '-'}"> TYPE
+                  </span></td><!-- Default Limit Data Removed --><!--
+                <td th:utext="${cat.budgetLimitDefault != null ? '&#8377;' + cat.budgetLimitDefault : '-'}">-</td> --><td><div class="d-flex gap-2"><!-- Edit Button Removed --><!--
+                    <button class="btn btn-outline btn-sm"
+                            th:onclick="|editCat(${cat.id})|">  Edit
+                    </button> --><a th:href="@{/categories/delete/{id}(id=${cat.id})}"
+                       class="btn btn-danger btn-sm"
+                       onclick="return confirm('Delete this category?')"><i class="fas fa-trash"></i></a></div></td></tr></tbody></table></div></div></div></div>
+</div><!-- ADD CATEGORY MODAL (hidden since button removed) -->
+<div class="modal-backdrop" id="addModal"><div class="modal"><div class="modal-header"><span class="modal-title"> Add Category</span><button class="modal-close" onclick="closeModal('addModal')"><i class="fas fa-times"></i></button></div><div class="modal-body"><form th:action="@{/categories/add}" method="post"><div class="form-row"><div class="form-group"><label>Name</label><input type="text" name="name" class="form-control"/></div></div></form></div></div>
+</div><script> function openModal(id) {
+    document.getElementById(id).classList.add('show');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+  }
+</script><div th:replace="~{fragments/sidebar :: sidebarScript}"></div>
+</body>
+</html>

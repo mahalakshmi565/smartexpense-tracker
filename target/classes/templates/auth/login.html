@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>Login  Smart Expense Tracker</title><link rel="stylesheet" th:href="@{/css/style.css}"/>
+<link rel="stylesheet" th:href="@{/css/fa/all.min.css}"></head>
+<body class="auth-body">
+<div class="auth-card fade-in">
+<div class="auth-logo"><div class="logo-icon"></div><h1>SmartExpense</h1><p>AI-Powered Financial Intelligence</p></div>
+
+<h2 class="auth-title">Welcome Back</h2>
+<p class="auth-subtitle">Sign in to your account to continue</p>
+
+<div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+<div class="alert alert-success" th:if="${message}" th:text="${message}"></div>
+<div class="alert alert-warning" th:if="${expiredMessage}" th:text="${expiredMessage}"></div>
+
+<div class="alert alert-success" th:if="${param.requested}">
+    Request sent to admin successfully.
+</div>
+
+<!-- EXISTING ERROR -->
+<div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+<!-- BLOCKED MESSAGE -->
+<div class="alert alert-danger" th:if="${param.blocked}">
+    Your account is blocked by admin. Please contact admin.
+</div>
+
+<!-- ✅ NEW: REQUEST ACCESS FORM -->
+<div th:if="${param.blocked}" style="margin-top:10px;">
+	<form th:action="@{/auth/request-access}" method="post">
+
+	    <!-- ADD THIS LINE -->
+	    <input type="text" name="username"
+	           class="form-control"
+	           placeholder="Enter your username"
+	           required
+	           style="margin-bottom:6px;">
+
+	    <!-- EXISTING -->
+	    <textarea name="message"
+	              class="form-control"
+	              placeholder="Write a request to admin..."
+	              required
+	              style="min-height:60px;"></textarea>
+
+	    <button type="submit"
+	            class="btn btn-warning btn-sm"
+	            style="margin-top:8px;width:100%;">
+	        Request Access
+	    </button>
+
+	</form>
+</div>
+
+<form th:action="@{/auth/login}" method="post">
+
+<div class="form-group">
+<label class="form-label">Username</label>
+<input type="text" name="username" class="form-control" placeholder="Enter your username" required id="username-input"/>
+</div>
+
+<div class="form-group">
+<label class="form-label" style="display:flex;justify-content:space-between;align-items:center;">
+<span>Password</span>
+<a th:href="@{/profile/forgot-password}" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:500;" id="forgot-pwd-link">Forgot Password?</a>
+</label>
+<input type="password" name="password" class="form-control" placeholder="Enter your password" required id="password-input"/>
+</div>
+
+<button type="submit" class="btn btn-primary" id="login-btn" style="width:100%;justify-content:center;padding:12px;margin-top:8px;">
+ Sign In
+</button>
+
+</form>
+
+<div class="auth-divider" style="margin-top:20px;">or</div>
+
+<p style="text-align:center;font-size:13px;color:var(--text-muted);margin-top:16px;">
+ Don't have an account?
+ <a th:href="@{/auth/register}" class="auth-link">Create Account</a>
+</p>
+
+<p style="text-align:center;font-size:13px;margin-top:8px;">
+<a th:href="@{/profile/forgot-password}" style="color:var(--text-muted);text-decoration:none;" id="forgot-pwd-link2">
+ Forgot your password?
+</a>
+</p>
+
+<div style="margin-top:24px;padding:14px;background:var(--bg-dark);border-radius:var(--radius-sm);border:1px solid var(--border);">
+<p style="font-size:11px;color:var(--text-muted);text-align:center;margin-bottom:6px;"> Default Credentials</p>
+<p style="font-size:12px;text-align:center;color:var(--primary);margin-bottom:4px;">
+Admin: <strong>admin</strong> / <strong>admin123</strong>
+</p>
+<p style="font-size:12px;text-align:center;color:var(--secondary);">
+Demo: <strong>demo</strong> / <strong>demo123</strong>
+</p>
+</div>
+
+</div>
+</body>
+</html>
